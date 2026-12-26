@@ -1,0 +1,117 @@
+(function initSplash(){
+  const canvas = document.getElementById('geo');
+  const ctx = canvas.getContext('2d', { alpha: true });
+  const splash = document.getElementById('splash');
+  const bgm = document.getElementById('bgm');
+  let W, H, shapes = [], raf = null, done = false, start = 0, lastFrame = 0;
+  const DURATION = 10000;
+  const SHAPE_TYPES = 7;
+  const NEON = ['#ffe600','#00e0ff','#7c3aed','#ff3b00','#ff5ec4'];
+  function resize(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    makeShapes();
+  }
+  function makeShapes(){
+    const count = Math.min(45, Math.max(20, Math.floor((W * H) / 22000)));
+    shapes = [];
+    for(let i = 0; i < count; i++){
+      const isFg = i % 5 < 2;
+      shapes.push({
+        x: Math.random() * W, y: Math.random() * H,
+        size: isFg ? 4 + Math.random() * 7 : 10 + Math.random() * 22,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - .5) * (isFg ? .05 : .02),
+        vx: (Math.random() - .5) * (isFg ? .7 : .35),
+        vy: (Math.random() - .5) * (isFg ? .7 : .35),
+        type: i % SHAPE_TYPES, color: NEON[i % NEON.length],
+        alpha: isFg ? (.55 + Math.random() * .35) : (.12 + Math.random() * .18),
+        fg: isFg,
+        orbit: i % 4 === 0,
+        orbitCx: W/2 + (Math.random() - .5) * 100,
+        orbitCy: H/2 + (Math.random() - .5) * 100,
+        orbitR: 60 + Math.random() * 160,
+        orbitA: Math.random() * Math.PI * 2,
+        orbitSpeed: (Math.random() * .012 + .004) * (Math.random() < .5 ? 1 : -1),
+      });
+    }
+  }
+  function drawShape(s){
+    ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.rot);
+    ctx.globalAlpha = s.alpha; ctx.strokeStyle = s.color; ctx.fillStyle = s.color;
+    ctx.lineWidth = s.fg ? 2 : 1.5;
+    if(s.fg){ ctx.shadowColor = s.color; ctx.shadowBlur = 8; }
+    const sz = s.size;
+    switch(s.type){
+      case 0: ctx.beginPath(); ctx.moveTo(0, -sz); ctx.lineTo(sz, sz); ctx.lineTo(-sz, sz); ctx.closePath(); s.fg ? ctx.fill() : ctx.stroke(); break;
+      case 1: s.fg ? ctx.fillRect(-sz, -sz, sz*2, sz*2) : ctx.strokeRect(-sz, -sz, sz*2, sz*2); break;
+      case 2: ctx.beginPath(); ctx.arc(0, 0, sz, 0, Math.PI * 2); s.fg ? ctx.fill() : ctx.stroke(); break;
+      case 3: ctx.beginPath(); ctx.moveTo(-sz*1.5, 0); ctx.lineTo(sz*1.5, 0); ctx.stroke(); break;
+      case 4: ctx.beginPath(); ctx.moveTo(-sz, 0); ctx.lineTo(sz, 0); ctx.moveTo(0, -sz); ctx.lineTo(0, sz); ctx.stroke(); break;
+      case 5: ctx.beginPath(); ctx.moveTo(-sz, -sz); ctx.lineTo(sz, sz); ctx.moveTo(sz, -sz); ctx.lineTo(-sz, sz); ctx.stroke(); break;
+      case 6: ctx.beginPath(); for(let i = 0; i < 6; i++){ const a = (Math.PI / 3) * i; const x = Math.cos(a) * sz, y = Math.sin(a) * sz; i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.closePath(); s.fg ? ctx.fill() : ctx.stroke(); break;
+    }
+    ctx.restore();
+  }
+  function loop(now){
+    if(done) return;
+    const t = now - start;
+    if(now - lastFrame < 33){ raf = requestAnimationFrame(loop); return; }
+    lastFrame = now;
+    ctx.clearRect(0, 0, W, H);
+    for(let i = 0; i < shapes.length; i++){
+      const s = shapes[i];
+      if(s.orbit){ s.orbitA += s.orbitSpeed; s.x = s.orbitCx + Math.cos(s.orbitA) * s.orbitR; s.y = s.orbitCy + Math.sin(s.orbitA) * s.orbitR; }
+      else { s.x += s.vx; s.y += s.vy; if(s.x < -50) s.x = W + 50; if(s.x > W + 50) s.x = -50; if(s.y < -50) s.y = H + 50; if(s.y > H + 50) s.y = -50; }
+      s.rot += s.vr; drawShape(s);
+    }
+    if(t < DURATION){ raf = requestAnimationFrame(loop); }
+    else { finishSplash(); }
+  }
+  function finishSplash(){
+    if(done) return; done = true;
+    if(raf) cancelAnimationFrame(raf);
+    splash.classList.add('hide');
+    setTimeout(() => { if(splash && splash.parentNode) splash.parentNode.removeChild(splash); }, 750);
+    unmuteAudio();
+  }
+  let audioStarted = false;
+  function startMutedAudio(){
+    if(audioStarted || !bgm) return;
+    audioStarted = true; bgm.muted = true; bgm.volume = 0.55;
+    const p = bgm.play();
+    if(p && p.catch){ p.catch(() => { audioStarted = false; }); }
+  }
+  function unmuteAudio(){
+    if(!bgm) return;
+    if(localStorage.getItem('basuri_mute') === '1'){ bgm.muted = true; $('muteIcon').textContent = 'volume_off'; return; }
+    bgm.muted = false; $('muteIcon').textContent = 'volume_up';
+    if(bgm.paused){ bgm.play().catch(() => {}); }
+  }
+  setTimeout(startMutedAudio, 300);
+  function unlockAudio(){
+    if(!bgm) return;
+    if(localStorage.getItem('basuri_mute') === '1') return;
+    if(!audioStarted){ audioStarted = true; bgm.muted = false; bgm.play().catch(() => { audioStarted = false; }); }
+    else if(bgm.paused){ bgm.muted = false; bgm.play().catch(() => {}); }
+    else if(bgm.muted){ bgm.muted = false; $('muteIcon').textContent = 'volume_up'; }
+  }
+  ['click','touchstart','pointerdown','keydown','scroll','wheel'].forEach(ev => window.addEventListener(ev, unlockAudio, { passive: true }));
+  document.addEventListener('visibilitychange', () => {
+    if(!bgm) return;
+    if(document.hidden){ bgm.pause(); }
+    else if(localStorage.getItem('basuri_mute') !== '1'){ bgm.play().catch(() => {}); }
+  });
+  $('muteBtn').addEventListener('click', () => {
+    if(!bgm) return;
+    bgm.muted = !bgm.muted;
+    if(!bgm.muted && bgm.paused){ bgm.play().catch(() => {}); }
+    localStorage.setItem('basuri_mute', bgm.muted ? '1' : '0');
+    $('muteIcon').textContent = bgm.muted ? 'volume_off' : 'volume_up';
+  });
+  window.addEventListener('resize', () => { if(!done) resize(); });
+  start = performance.now(); resize(); raf = requestAnimationFrame(loop);
+})();

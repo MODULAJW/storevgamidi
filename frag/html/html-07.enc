@@ -1,0 +1,18 @@
+<div id="splash">
+  <canvas id="geo"></canvas>
+  <div class="spill purple"></div>
+  <div class="spill blue"></div>
+  <div class="spill pink"></div>
+  <div class="splash-stage">
+    <div class="brut-frame"></div>
+    <div class="brut-frame-2"></div>
+    <img class="splash-logo" id="splashLogo" src="https://res.cloudinary.com/duh8ofg5n/image/upload/v1776511565/1000033351_njyn5j.png" alt="" draggable="false">
+  </div>
+  <div class="splash-text">
+    <div class="t1">TOKO BASURI</div>
+    <div class="t2">VGA TECH // MIDI STORE</div>
+  </div>
+  <div class="splash-bar"></div>
+</div>
+
+<audio id="bgm" src="https://res.cloudinary.com/duh8ofg5n/video/upload/v1798189496/Wake_Me_up_When_September_Ends_sfphch.mp3" loop preload="auto" muted></audio>

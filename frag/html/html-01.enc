@@ -1,0 +1,49 @@
+<div class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand">
+      <img class="brand-logo" src="https://res.cloudinary.com/duh8ofg5n/image/upload/v1776511565/1000033351_njyn5j.png" alt="VGA TECH" draggable="false">
+      <div class="brand-text">
+        <span class="b1">TOKO BASURI</span>
+        <span class="b2">VGA TECH</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="topbar-btn" id="muteBtn" title="Musik">
+        <span class="ms" id="muteIcon">volume_off</span>
+      </button>
+      <button class="topbar-btn" id="userBtn">
+        <span class="ms">person</span>
+        <span id="userBtnName">MASUK</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <section class="hero">
+    <div class="hero-tag"><span class="ms" style="font-size:16px">verified</span> OFFICIAL DIGITAL STORE</div>
+    <div class="hero-main">
+      <img class="hero-logo" src="https://res.cloudinary.com/duh8ofg5n/image/upload/v1776511565/1000033351_njyn5j.png" alt="VGA TECH" draggable="false">
+      <h1 class="hero-title">
+        TOKO <span class="outline">BASURI</span><br>
+        <span class="highlight">VGA TECH</span>
+      </h1>
+    </div>
+    <p class="hero-desc">
+      Jual <b>MIDI Basuri</b> original siap pakai. Format <b>.mid</b> kompatibel dengan semua DAW, keyboard, dan software musik. Proses cepat, pembayaran otomatis, file langsung bisa diunduh setelah bayar.
+    </p>
+    <div class="marquee-wrap" aria-label="Keunggulan toko">
+      <div class="marquee-track">
+        <div class="marquee-group">
+          <div class="marquee-item"><span class="ms">check_circle</span> PEMBAYARAN OTOMATIS</div>
+          <div class="marquee-item"><span class="ms">check_circle</span> DOWNLOAD INSTAN</div>
+          <div class="marquee-item"><span class="ms">check_circle</span> KUALITAS PREMIUM</div>
+        </div>
+        <div class="marquee-group" aria-hidden="true">
+          <div class="marquee-item"><span class="ms">check_circle</span> PEMBAYARAN OTOMATIS</div>
+          <div class="marquee-item"><span class="ms">check_circle</span> DOWNLOAD INSTAN</div>
+          <div class="marquee-item"><span class="ms">check_circle</span> KUALITAS PREMIUM</div>
+        </div>
+      </div>
+    </div>
+  </section>

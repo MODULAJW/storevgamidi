@@ -1,0 +1,247 @@
+async function loadMidis(){
+  try{
+    const res = await fetch(API + '/api/midis');
+    const data = await res.json();
+    if(!data.success) throw new Error(data.error || 'Gagal');
+    state.midis = data.data || [];
+    renderList();
+  }catch(err){
+    $('listBody').innerHTML = '<div class="empty">GAGAL MEMUAT DAFTAR MIDI. COBA MUAT ULANG.</div>';
+  }
+}
+function renderList(){
+  const q = $('searchInput').value.trim().toLowerCase();
+  const list = state.midis.filter(m => !q || m.name.toLowerCase().includes(q));
+  $('headCount').textContent = list.length + ' / ' + state.midis.length + ' FILE TERSEDIA';
+  if(list.length === 0){ $('listBody').innerHTML = '<div class="empty">TIDAK ADA MIDI</div>'; return; }
+  const frag = document.createDocumentFragment();
+  for(let i = 0; i < list.length; i++){
+    const m = list[i];
+    const hargaCoret = getHargaCoret(m.id);
+    const diskon = Math.round((1 - HARGA_PROMO / hargaCoret) * 100);
+    const card = document.createElement('div');
+    card.className = 'card'; card.dataset.id = m.id;
+    card.innerHTML = `
+      <div class="card-discount">-${diskon}%</div>
+      <div class="card-top"><span class="card-num">#${String(i+1).padStart(2,'0')}</span><span class="card-badge">READY</span></div>
+      <div class="card-body">
+        <div class="card-name">${escapeHtml(m.name)}</div>
+        <div class="card-meta"><span class="ms">music_note</span> MIDI</div>
+      </div>
+      <div class="card-foot">
+        <div class="card-price-row">
+          <span class="card-price-strike">${rupiah(hargaCoret)}</span>
+          <span class="card-price">${rupiah(HARGA_PROMO)}</span>
+        </div>
+        <span class="card-btn"><span class="ms">shopping_cart</span> BELI</span>
+      </div>`;
+    frag.appendChild(card);
+  }
+  const body = $('listBody'); body.innerHTML = ''; body.appendChild(frag);
+  if(!body._bound){
+    body._bound = true;
+    body.addEventListener('click', e => {
+      const card = e.target.closest('.card'); if(!card) return;
+      const m = state.midis.find(x => x.id === card.dataset.id);
+      if(m) openCheckout(m);
+    });
+  }
+}
+
+function openCheckout(midi){
+  if(!checkLogin()) return;
+  state.checkoutMidi = midi; state.protect = false;
+  const hargaCoret = getHargaCoret(midi.id);
+  $('coName').textContent = midi.name;
+  $('coDesc').textContent = 'File MIDI original siap pakai. Format .mid kompatibel dengan semua DAW, keyboard, dan software musik. Setelah pembayaran berhasil, file langsung bisa diunduh.';
+  $('coFeats').innerHTML = `
+    <div class="co-feat"><div class="k">FORMAT</div><div class="v">.MID ORIGINAL</div></div>
+    <div class="co-feat"><div class="k">HARGA NORMAL</div><div class="v strike">${rupiah(hargaCoret)}</div></div>
+    <div class="co-feat"><div class="k">HARGA PROMO</div><div class="v">${rupiah(HARGA_PROMO)}</div></div>
+    <div class="co-feat"><div class="k">AKSES</div><div class="v">INSTANT</div></div>`;
+  $('coProtect').checked = false;
+  updateCoTotal();
+  $('ovCheckout').classList.add('show');
+}
+function updateCoTotal(){
+  if(!state.checkoutMidi) return;
+  const total = HARGA_PROMO + (state.protect ? 1000 : 0);
+  $('coTotal').textContent = rupiah(total);
+}
+$('coProtect').addEventListener('change', e => { state.protect = e.target.checked; updateCoTotal(); });
+$('coClose').addEventListener('click', () => $('ovCheckout').classList.remove('show'));
+$('coCancel').addEventListener('click', () => $('ovCheckout').classList.remove('show'));
+$('ovCheckout').addEventListener('click', e => { if(e.target === $('ovCheckout')) $('ovCheckout').classList.remove('show'); });
+$('coPay').addEventListener('click', async () => {
+  if(!state.checkoutMidi) return;
+  const btn = $('coPay'); setBtnLoading(btn, 'MEMPROSES...');
+  try{
+    const res = await fetch(API + '/api/checkout', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ midi_id: state.checkoutMidi.id, protection: state.protect }),
+    });
+    const data = await res.json();
+    if(!data.success) throw new Error(data.error || 'Checkout gagal');
+    state.order = data;
+    $('ovCheckout').classList.remove('show');
+    showPayment(data);
+  }catch(err){ toast('GAGAL: ' + err.message); }
+  finally{ resetBtn(btn); }
+});
+
+function showPayment(order){
+  $('payInfo').innerHTML = `<div>ORDER ID: <b>${escapeHtml(order.order_id)}</b></div><div>JUMLAH: <b>${rupiah(order.amount)}</b></div><div>SCAN QR DI BAWAH INI</div>`;
+  if(order.qr_url){ $('qrWrap').innerHTML = `<img src="${order.qr_url}" alt="QR Pembayaran" draggable="false">`; window.__applyImgProtection(); }
+  else { $('qrWrap').innerHTML = `<div style="padding:24px;font-family:'Space Mono',monospace;font-size:10px;text-align:center;font-weight:700">QR TIDAK TERSEDIA</div>`; }
+  if(order.checkout_url){ $('payInfo').innerHTML += `<div style="margin-top:8px"><a href="${order.checkout_url}" target="_blank" rel="noopener">BUKA HALAMAN PEMBAYARAN</a></div>`; }
+  $('payStatus').innerHTML = `<span class="g-loader sm">${G_LOADER_SVG}</span> MENUNGGU PEMBAYARAN`;
+  $('payStatus').className = 'status-line';
+  $('ovPay').classList.add('show');
+  startCountdown(); startPolling();
+}
+function startCountdown(){
+  clearInterval(state.payTimer); let sec = 15 * 60;
+  const tick = () => {
+    const m = Math.floor(sec / 60), s = sec % 60;
+    $('payCountdown').textContent = 'SISA ' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+    if(sec <= 0){ clearInterval(state.payTimer); $('payCountdown').textContent = 'WAKTU HABIS'; }
+    sec--;
+  };
+  tick(); state.payTimer = setInterval(tick, 1000);
+}
+function startPolling(){
+  clearInterval(state.pollTimer);
+  state.pollTimer = setInterval(async () => {
+    if(!state.order) return;
+    try{
+      const res = await fetch(API + '/api/check-status/' + state.order.order_id);
+      const data = await res.json();
+      if(data.success && data.status === 'PAID'){
+        clearInterval(state.pollTimer); clearInterval(state.payTimer);
+        state.order.download_token = data.download_token;
+        onPaid();
+      }
+    }catch(e){}
+  }, 4000);
+}
+function onPaid(){ $('ovPay').classList.remove('show'); showSuccess(); }
+$('btnCheckStatus').addEventListener('click', async () => {
+  if(!state.order) return;
+  const btn = $('btnCheckStatus'); setBtnLoading(btn, 'CEK STATUS...');
+  try{
+    const res = await fetch(API + '/api/check-status/' + state.order.order_id);
+    const data = await res.json();
+    if(data.success && data.status === 'PAID'){
+      clearInterval(state.pollTimer); clearInterval(state.payTimer);
+      state.order.download_token = data.download_token; onPaid();
+    } else {
+      $('payStatus').innerHTML = `STATUS: ${data.status || 'MENUNGGU'}`;
+      $('payStatus').className = 'status-line warn';
+    }
+  }catch(e){ toast('GAGAL CEK STATUS'); }
+  finally{ resetBtn(btn); }
+});
+$('btnCancelOrder').addEventListener('click', async () => {
+  if(!state.order) return;
+  try{ await fetch(API + '/api/cancel/' + state.order.order_id, { method: 'POST' }); }catch(e){}
+  clearInterval(state.pollTimer); clearInterval(state.payTimer);
+  $('ovPay').classList.remove('show'); state.order = null; toast('PESANAN DIBATALKAN');
+});
+
+$('btnDownloadQr').addEventListener('click', async () => {
+  if(!state.order || !state.order.qr_url){ toast('QR TIDAK TERSEDIA'); return; }
+  const btn = $('btnDownloadQr'); setBtnLoading(btn, 'MENYIAPKAN...');
+  try{
+    const qrImg = await loadImage(state.order.qr_url);
+    const canvas = document.createElement('canvas');
+    const W = 720, H = 960; canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#f4f0e6'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0, 0, W, 110);
+    ctx.fillStyle = '#00e0ff'; ctx.font = '900 44px "Archivo Black", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('VGA TECH', W/2, 62);
+    ctx.fillStyle = '#ff3b00'; ctx.font = '700 14px "Space Mono", monospace';
+    ctx.fillText('/// TOKO BASURI ///', W/2, 88);
+    ctx.fillStyle = '#ff3b00'; ctx.fillRect(0, 110, W, 8);
+    ctx.fillStyle = '#0a0a0a'; ctx.font = '900 22px "Archivo Black", sans-serif';
+    ctx.fillText('QR PEMBAYARAN', W/2, 170);
+    ctx.font = '700 13px "Space Mono", monospace'; ctx.fillStyle = '#555';
+    ctx.fillText('ORDER ID', W/2, 205);
+    ctx.fillStyle = '#0a0a0a'; ctx.font = '700 15px "Space Mono", monospace';
+    ctx.fillText(state.order.order_id, W/2, 228);
+    const qrSize = 400; const qrX = (W - qrSize) / 2; const qrY = 260;
+    ctx.fillStyle = '#fff'; ctx.fillRect(qrX - 12, qrY - 12, qrSize + 24, qrSize + 24);
+    ctx.strokeStyle = '#0a0a0a'; ctx.lineWidth = 6; ctx.strokeRect(qrX - 12, qrY - 12, qrSize + 24, qrSize + 24);
+    ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+    ctx.fillStyle = '#0a0a0a'; ctx.font = '700 13px "Space Mono", monospace';
+    ctx.fillText('JUMLAH BAYAR', W/2, qrY + qrSize + 60);
+    ctx.font = '900 32px "Archivo Black", sans-serif';
+    ctx.fillText(rupiah(state.order.amount), W/2, qrY + qrSize + 96);
+    ctx.font = '700 12px "Space Mono", monospace'; ctx.fillStyle = '#333';
+    ['1. Scan QR dengan e-wallet / m-banking','2. Pastikan nominal sesuai','3. Pembayaran terverifikasi otomatis','4. Tombol download MIDI akan muncul'].forEach((line, i) => { ctx.fillText(line, W/2, qrY + qrSize + 140 + i * 22); });
+    ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0, H - 60, W, 60);
+    ctx.fillStyle = '#ffe600'; ctx.font = '700 13px "Space Mono", monospace';
+    ctx.fillText('TOKO BASURI // VGA TECH', W/2, H - 28);
+    canvas.toBlob(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'QR-' + state.order.order_id + '.png';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast('QR BERHASIL DIDOWNLOAD'); resetBtn(btn);
+    }, 'image/png');
+  }catch(err){ toast('GAGAL DOWNLOAD QR: ' + err.message); resetBtn(btn); }
+});
+function loadImage(src){
+  return new Promise((resolve, reject) => {
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Gagal memuat QR'));
+    img.src = src;
+  });
+}
+
+function showSuccess(){
+  $('doneReceipt').innerHTML = `
+    <div class="receipt-row"><span class="k">ORDER ID</span><span class="v">${escapeHtml(state.order.order_id)}</span></div>
+    <div class="receipt-row"><span class="k">MIDI</span><span class="v">${escapeHtml(state.checkoutMidi?.name || '-')}</span></div>
+    <div class="receipt-row"><span class="k">TOTAL BAYAR</span><span class="v">${rupiah(state.order.amount)}</span></div>
+    <div class="receipt-row"><span class="k">STATUS</span><span class="v">✓ LUNAS</span></div>`;
+  $('btnDownload').onclick = () => {
+    if(!state.order.download_token){ toast('TOKEN UNDUHAN TIDAK TERSEDIA'); return; }
+    const btn = $('btnDownload'); setBtnLoading(btn, 'MENYIAPKAN...');
+    setTimeout(() => { window.open(API + '/api/download/' + state.order.download_token, '_blank'); resetBtn(btn); }, 400);
+  };
+  state.rating = 6; renderStars();
+  $('reviewComment').value = '';
+  $('btnSendReview').disabled = false;
+  $('btnSendReview').innerHTML = '<span class="ms">send</span> KIRIM ULASAN';
+  $('ovSuccess').classList.add('show');
+}
+function renderStars(){
+  const row = $('starRow'); row.innerHTML = '';
+  for(let i = 1; i <= 6; i++){
+    const s = document.createElement('span');
+    s.className = 'star' + (i <= state.rating ? ' on' : '');
+    s.textContent = '★';
+    s.addEventListener('click', () => { state.rating = i; renderStars(); });
+    row.appendChild(s);
+  }
+}
+$('btnSendReview').addEventListener('click', async () => {
+  if(!state.order) return;
+  const btn = $('btnSendReview'); setBtnLoading(btn, 'MENGIRIM...');
+  try{
+    const res = await fetch(API + '/api/review', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order_id: state.order.order_id, rating: state.rating, comment: $('reviewComment').value.trim() }),
+    });
+    const data = await res.json();
+    if(!data.success) throw new Error(data.error || 'Gagal');
+    toast('ULASAN TERKIRIM. TERIMA KASIH');
+    btn.dataset.orig = '<span class="ms">check_circle</span> ULASAN TERKIRIM';
+    resetBtn(btn); btn.disabled = true;
+  }catch(err){ toast('GAGAL: ' + err.message); resetBtn(btn); }
+});
+$('doneClose').addEventListener('click', () => $('ovSuccess').classList.remove('show'));
+$('ovSuccess').addEventListener('click', e => { if(e.target === $('ovSuccess')) $('ovSuccess').classList.remove('show'); });

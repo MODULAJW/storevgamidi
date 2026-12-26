@@ -1,0 +1,211 @@
+const API = 'http://node-panelprivsenz.senzhosting.my.id:2007';
+const $ = id => document.getElementById(id);
+
+const CF_SECURITY_BASE = 'https://api-project-omega-self.vercel.app/api/security';
+const CF_SITE_KEY = '0x4AAAAAAHCGKBoQL_f0FTZa';
+
+(function initCloudflareGate(){
+  const gate = $('cfGate');
+  const statusEl = $('cfStatus');
+  const statusTextEl = $('cfStatusText');
+  const retryBtn = $('cfRetryBtn');
+  const widgetWrap = $('cfWidgetWrap');
+  const widgetHolder = $('cfTurnstileWidget');
+
+  let turnstileWidgetId = null;
+  let turnstileApiLoaded = false;
+  let verifyInProgress = false;
+  let websiteBooted = false;
+
+  function setStatus(type, text){
+    statusEl.className = 'cf-status' + (type ? ' ' + type : '');
+    const icon = type === 'ok' ? 'verified_user'
+               : type === 'err' ? 'error'
+               : 'hourglass_top';
+    statusEl.innerHTML = `<span class="ms">${icon}</span><span id="cfStatusText">${text}</span>`;
+  }
+
+  function showGate(){
+    gate.classList.add('show');
+    document.body.classList.add('cf-locked');
+    requestAnimationFrame(() => gate.classList.add('visible'));
+  }
+
+  function hideGate(){
+    gate.classList.remove('visible');
+    setTimeout(() => {
+      gate.classList.remove('show');
+      document.body.classList.remove('cf-locked');
+    }, 320);
+  }
+
+  function showRetry(show){
+    retryBtn.style.display = show ? 'inline-flex' : 'none';
+  }
+
+  function bootWebsiteOnce(){
+    if(websiteBooted) return;
+    websiteBooted = true;
+    try{
+      injectGLoader();
+      checkLogin();
+      loadMidis();
+      loadBanners();
+      if(state.user){
+        fetchChatMessages();
+        verifyAccountExists();
+        scheduleAccountCheck();
+      }
+    }catch(e){
+      console.error('Boot error:', e);
+    }
+  }
+
+  async function checkSession(){
+    try{
+      const res = await fetch(CF_SECURITY_BASE + '?action=status', {
+        method: 'GET',
+        credentials: 'include',
+        headers: { 'Accept': 'application/json' },
+      });
+      if(!res.ok) return { ok: false };
+      const data = await res.json();
+      return { ok: true, verified: !!(data && data.success && data.verified) };
+    }catch(e){
+      return { ok: false };
+    }
+  }
+
+  function loadTurnstileScript(){
+    return new Promise((resolve, reject) => {
+      if(window.turnstile && turnstileApiLoaded){ resolve(); return; }
+      const existing = document.getElementById('cfTurnstileScript');
+      if(existing){
+        existing.addEventListener('load', () => resolve());
+        existing.addEventListener('error', () => reject(new Error('Turnstile script gagal dimuat')));
+        return;
+      }
+      const s = document.createElement('script');
+      s.id = 'cfTurnstileScript';
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__cfTurnstileLoaded';
+      s.async = true; s.defer = true;
+      window.__cfTurnstileLoaded = function(){ turnstileApiLoaded = true; resolve(); };
+      s.onerror = () => reject(new Error('Turnstile script gagal dimuat'));
+      document.head.appendChild(s);
+    });
+  }
+
+  function renderWidget(){
+    if(!window.turnstile) return;
+    if(turnstileWidgetId !== null){
+      try{ window.turnstile.remove(turnstileWidgetId); }catch(e){}
+      turnstileWidgetId = null;
+    }
+    widgetHolder.innerHTML = '';
+    try{
+      turnstileWidgetId = window.turnstile.render('#cfTurnstileWidget', {
+        sitekey: CF_SITE_KEY,
+        theme: 'light',
+        callback: (token) => onToken(token),
+        'expired-callback': () => onTokenExpired(),
+        'error-callback': () => onTokenError(),
+      });
+    }catch(e){
+      setStatus('err', 'GAGAL MEMUAT WIDGET VERIFIKASI');
+      showRetry(true);
+    }
+  }
+
+  async function verifyToken(token){
+    if(verifyInProgress) return;
+    verifyInProgress = true;
+    setStatus('', 'MEMVERIFIKASI...');
+    try{
+      const res = await fetch(CF_SECURITY_BASE + '?action=verify', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: JSON.stringify({ token }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if(data && data.success && data.verified){
+        setStatus('ok', 'VERIFIKASI BERHASIL...');
+        setTimeout(() => {
+          hideGate();
+          bootWebsiteOnce();
+        }, 500);
+        verifyInProgress = false;
+        return;
+      }
+      throw new Error((data && data.error) || 'VERIFIKASI GAGAL');
+    }catch(e){
+      setStatus('err', 'VERIFIKASI GAGAL ..');
+      showRetry(true);
+      verifyInProgress = false;
+    }
+  }
+
+  function onToken(token){
+    if(!token) return;
+    verifyToken(token);
+  }
+
+  function onTokenExpired(){
+    setStatus('', 'TOKEN KEDALUWARSA -- SELESAIKAN ULANG');
+    if(turnstileWidgetId !== null){
+      try{ window.turnstile.reset(turnstileWidgetId); }catch(e){}
+    }
+  }
+
+  function onTokenError(){
+    setStatus('err', ' ERROR -- COBA LAGI');
+    showRetry(true);
+  }
+
+  async function startFlow(){
+    showGate();
+    setStatus('', 'MEMERIKSA SESSION...');
+    showRetry(false);
+
+    const sess = await checkSession();
+    if(sess.ok && sess.verified){
+      setStatus('ok', 'VERIFIKASI BERHASIL -- GASS MASUK !! ...');
+      setTimeout(() => {
+        hideGate();
+        bootWebsiteOnce();
+      }, 400);
+      return;
+    }
+
+    setStatus('', 'SELESAIKAN VERIFIKASI DI BAWAH');
+    try{
+      await loadTurnstileScript();
+      renderWidget();
+    }catch(e){
+      setStatus('err', 'GAGAL VERIFIKASI ');
+      showRetry(true);
+    }
+  }
+
+  retryBtn.addEventListener('click', () => {
+    showRetry(false);
+    startFlow();
+  });
+
+  startFlow();
+
+  window.__cfSecurity = {
+    checkStatus: checkSession,
+    async logout(){
+      try{
+        await fetch(CF_SECURITY_BASE + '?action=logout', {
+          method: 'POST', credentials: 'include',
+        });
+      }catch(e){}
+      location.reload();
+    }
+  };
+})();

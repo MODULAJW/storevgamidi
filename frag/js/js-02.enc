@@ -1,0 +1,122 @@
+let iosConfirmResolver = null;
+function iosConfirm(opts){
+  return new Promise(resolve => {
+    iosConfirmResolver = resolve;
+    $('iosConfirmTitle').textContent = opts.title || 'Konfirmasi';
+    $('iosConfirmMsg').textContent = opts.message || '';
+    $('iosCancel').textContent = opts.cancelText || 'Batal';
+    $('iosOk').textContent = opts.okText || 'Ya';
+    $('iosOk').classList.toggle('danger', opts.danger !== false);
+    const ico = $('iosConfirmIco');
+    ico.innerHTML = `<span class="ms">${opts.icon || 'delete'}</span>`;
+    const ov = $('iosConfirm');
+    ov.classList.add('show');
+    requestAnimationFrame(() => ov.classList.add('visible'));
+  });
+}
+function closeIosConfirm(result){
+  const ov = $('iosConfirm');
+  ov.classList.remove('visible');
+  setTimeout(() => {
+    ov.classList.remove('show');
+    if(iosConfirmResolver){ iosConfirmResolver(result); iosConfirmResolver = null; }
+  }, 220);
+}
+$('iosCancel').addEventListener('click', () => closeIosConfirm(false));
+$('iosOk').addEventListener('click', () => closeIosConfirm(true));
+$('iosConfirm').addEventListener('click', e => { if(e.target === $('iosConfirm')) closeIosConfirm(false); });
+
+(function initAntiTheft(){
+  const antiShot = $('antiShot');
+  const antiShotBack = $('antiShotBack');
+  let antiShotOpen = false;
+  function showAntiShot(){
+    if(antiShotOpen) return;
+    antiShotOpen = true;
+    antiShot.classList.add('show');
+    document.body.classList.add('shot-blur');
+  }
+  function hideAntiShot(){
+    antiShotOpen = false;
+    antiShot.classList.remove('show');
+    document.body.classList.remove('shot-blur');
+  }
+  antiShotBack.addEventListener('click', hideAntiShot);
+
+  document.addEventListener('contextmenu', e => { e.preventDefault(); return false; }, true);
+  document.addEventListener('dragstart', e => { e.preventDefault(); return false; }, true);
+  ['copy','cut','paste','selectstart'].forEach(ev => {
+    document.addEventListener(ev, e => {
+      const t = e.target;
+      if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      e.preventDefault();
+      return false;
+    }, true);
+  });
+  document.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    const mod = e.ctrlKey || e.metaKey;
+    const inInput = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
+    if(e.key === 'PrintScreen' || e.code === 'PrintScreen'){ e.preventDefault(); showAntiShot(); return false; }
+    if(mod && ['s','p'].includes(k)){ e.preventDefault(); showAntiShot(); return false; }
+    if(mod && k === 'c' && !inInput){ e.preventDefault(); return false; }
+    if(mod && k === 'a' && !inInput){ e.preventDefault(); return false; }
+    if(mod && e.shiftKey && ['3','4','5','s'].includes(k)){ e.preventDefault(); showAntiShot(); return false; }
+    if(e.key === 'F12' || (mod && e.shiftKey && ['i','j','c'].includes(k))){ e.preventDefault(); showAntiShot(); return false; }
+  }, true);
+  window.addEventListener('blur', () => { if(document.hidden) return; showAntiShot(); });
+  document.addEventListener('visibilitychange', () => {
+    if(document.hidden){ document.body.classList.add('shot-blur'); }
+    else { showAntiShot(); }
+  });
+  document.addEventListener('touchstart', e => {
+    if(e.target.tagName === 'IMG'){ e.preventDefault(); return false; }
+  }, { passive: false, capture: true });
+  document.addEventListener('gesturestart', e => e.preventDefault());
+
+  window.__applyImgProtection = function(){
+    document.querySelectorAll('img').forEach(img => {
+      img.setAttribute('draggable', 'false');
+      img.style.pointerEvents = 'none';
+    });
+  };
+  window.__applyImgProtection();
+})();
+
+const styleShotBlur = document.createElement('style');
+styleShotBlur.textContent = `
+  body.shot-blur > *:not(#antiShot){ filter: blur(40px) !important; pointer-events: none !important; }
+  body.shot-blur{ overflow: hidden !important; }
+`;
+document.head.appendChild(styleShotBlur);
+
+const HARGA_PROMO = 15000;
+const hargaCoretCache = {};
+function getHargaCoret(midiId){
+  if(hargaCoretCache[midiId]) return hargaCoretCache[midiId];
+  const min = 16000, max = 49000;
+  const steps = Math.floor((max - min) / 500) + 1;
+  const raw = min + Math.floor(Math.random() * steps) * 500;
+  hargaCoretCache[midiId] = raw;
+  return raw;
+}
+
+const G_LOADER_SVG = `
+<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+  <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+  <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+  <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+</svg>`;
+function injectGLoader(){
+  document.querySelectorAll('.g-loader').forEach(el => { if(!el.querySelector('svg')) el.innerHTML = G_LOADER_SVG; });
+}
+function setBtnLoading(btn, text){
+  btn.dataset.orig = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = `<span class="g-loader sm">${G_LOADER_SVG}</span> ${text || 'MEMPROSES...'}`;
+}
+function resetBtn(btn){
+  if(btn.dataset.orig){ btn.innerHTML = btn.dataset.orig; delete btn.dataset.orig; }
+  btn.disabled = false;
+}

@@ -1,0 +1,33 @@
+  <div class="banner-outer" id="bannerOuter">
+    <div class="banner-tape tl"></div>
+    <div class="banner-tape tr"></div>
+    <div class="banner-tape bl"></div>
+    <div class="banner-tape br"></div>
+    <div class="banner-wrap">
+      <div class="banner-track" id="bannerTrack"></div>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-title">DAFTAR MIDI</div>
+        <div class="section-sub" id="headCount">¡ª FILE TERSEDIA</div>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <div class="search-box">
+        <span class="ms">search</span>
+        <input id="searchInput" type="search" placeholder="CARI NAMA MIDI..." autocomplete="off">
+      </div>
+    </div>
+    <div class="grid" id="listBody">
+      <div class="loading"><span class="g-loader"></span> MEMUAT DAFTAR MIDI...</div>
+    </div>
+  </section>
+
+  <div class="footer">
+    <div class="footer-l">TOKO BASURI // VGA TECH</div>
+    <div class="footer-r"><span id="clock">--:--:--</span></div>
+  </div>
+</div>

@@ -1,0 +1,28 @@
+<button class="chat-fab" id="chatFab" title="Chat Admin"><span class="ms">chat</span><span class="badge" id="chatBadge">1</span></button>
+
+<div class="chat-page" id="chatPage">
+  <div class="chat-top">
+    <button class="back" id="chatBack"><span class="ms">arrow_back</span></button>
+    <div class="admin-avatar">
+      <img src="https://res.cloudinary.com/dm8305mts/image/upload/v1798206118/d3fs9ozkrlsc7dekea8l.png" alt="Admin" draggable="false">
+    </div>
+    <div class="info">
+      <div class="nm">ADMIN VGA TECH</div>
+      <div class="st">online</div>
+    </div>
+    <button class="del-btn" id="chatDelete" title="Hapus chat lokal">
+      <span class="ms">delete</span>
+    </button>
+  </div>
+  <div class="chat-body" id="chatBody"></div>
+  <div class="chat-wait-banner" id="chatWaitBanner">
+    <span class="ms">hourglass_top</span>
+    <span>TUNGGU ADMIN MEMBALAS</span>
+  </div>
+  <div class="chat-input">
+    <textarea id="chatMsg" placeholder="Ketik pesan..." rows="1"></textarea>
+    <button id="chatSend"><span class="ms">send</span></button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>

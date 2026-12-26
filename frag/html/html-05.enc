@@ -1,0 +1,22 @@
+<div id="cfGate" aria-hidden="true">
+  <div class="cf-card">
+    <div class="cf-head">
+      <div class="t">VERIFIKASI KEAMANAN</div>
+      <div class="s">TOKO BASURI // VGA TECH</div>
+    </div>
+    <div class="cf-body">
+      <div class="cf-desc"> CEK KEAMANAN DULU BROO </div>
+      <div class="cf-widget-wrap" id="cfWidgetWrap">
+        <div id="cfTurnstileWidget"></div>
+      </div>
+      <div class="cf-status" id="cfStatus">
+        <span class="ms">hourglass_top</span>
+        <span id="cfStatusText">MEMERIKSA SESSION...</span>
+      </div>
+      <button class="cf-retry-btn" id="cfRetryBtn" style="display:none">
+        <span class="ms">refresh</span> COBA LAGI
+      </button>
+      <div class="cf-footer-note"> WEBSITE INI DILINDUNGI<br>PASTIKAN ANDA BUKAN ROBOT</div>
+    </div>
+  </div>
+</div>

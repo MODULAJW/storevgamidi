@@ -1,0 +1,273 @@
+const CHAT_LIMIT = 2;
+const CHAT_RESET_MS = 2 * 60 * 60 * 1000;
+const CHAT_LAST_KEY = 'basuri_chat_last_ts';
+
+function isMsgHidden(msg, idx){
+  const id = getMsgId(msg, idx);
+  return state.chatHiddenIds.includes(id);
+}
+
+async function fetchChatMessages(){
+  if(!state.user) return;
+  try{
+    const res = await fetch(API + '/api/chat/room/' + encodeURIComponent(state.user));
+    if(res.status === 404){
+      await verifyAccountExists();
+      return;
+    }
+    const data = await res.json();
+    if(data.success === false){
+      const err = String(data.error || '').toLowerCase();
+      if(err.includes('tidak ditemukan') || err.includes('not found')){
+        await verifyAccountExists();
+      }
+      return;
+    }
+    if(data.success){
+      const serverMsgs = data.data || [];
+      state.chatMessagesRaw = serverMsgs;
+      state.chatMessages = serverMsgs.filter((m, i) => !isMsgHidden(m, i));
+      state.pendingMessages.forEach(pm => {
+        const exists = serverMsgs.some(sm =>
+          sm.from === 'user' &&
+          String(sm.text) === String(pm.text) &&
+          Math.abs((sm.time || 0) - pm.time) < 60000
+        );
+        if(!exists){
+          state.chatMessages.push(pm);
+        }
+      });
+      if(serverMsgs.length > 0){
+        const last = serverMsgs[serverMsgs.length - 1];
+        localStorage.setItem(CHAT_LAST_KEY, String(last.time || Date.now()));
+      }
+      applyChatLimit();
+      renderChatSmooth();
+      updateChatBadge();
+    }
+  }catch(e){}
+}
+
+function isChatLimited(){
+  const lastTs = Number(localStorage.getItem(CHAT_LAST_KEY) || 0);
+  if(lastTs && Date.now() - lastTs > CHAT_RESET_MS) return false;
+  const msgs = state.chatMessagesRaw || [];
+  if(msgs.length === 0) return false;
+  let userCount = 0;
+  for(let i = msgs.length - 1; i >= 0; i--){
+    if(msgs[i].from === 'user') userCount++;
+    else if(msgs[i].from === 'admin') break;
+  }
+  return userCount >= CHAT_LIMIT;
+}
+function applyChatLimit(){
+  const limited = isChatLimited();
+  const input = $('chatMsg'); const btn = $('chatSend'); const banner = $('chatWaitBanner');
+  if(limited){
+    input.disabled = true; btn.disabled = true;
+    input.placeholder = 'Tunggu admin membalas...';
+    banner.classList.add('show');
+  } else {
+    input.disabled = false; btn.disabled = false;
+    input.placeholder = 'Ketik pesan...';
+    banner.classList.remove('show');
+  }
+}
+function updateChatBadge(){
+  const unread = state.chatMessages.filter(m => m.from === 'admin' && !m.read).length;
+  const b = $('chatBadge');
+  if(unread > 0){ b.textContent = unread > 9 ? '9+' : String(unread); b.classList.add('show'); }
+  else b.classList.remove('show');
+}
+
+function buildMessageEl(m){
+  const el = document.createElement('div');
+  el.className = 'msg ' + (m.from === 'user' ? 'me' : 'admin') + (m._pending ? ' msg-pending' : '');
+  el.dataset.msgId = m._id || '';
+  el.innerHTML = `${escapeHtml(m.text)}<div class="meta">${formatChatTime(m.time)}${m.from === 'user' ? ' <span class="ms">done_all</span>' : ''}</div>`;
+  return el;
+}
+function appendAllMessages(body, msgs){
+  const date = document.createElement('div'); date.className = 'chat-date'; date.textContent = 'Hari ini'; body.appendChild(date);
+  msgs.forEach(m => body.appendChild(buildMessageEl(m)));
+}
+function formatChatTime(ts){
+  const d = new Date(ts); const p = n => String(n).padStart(2,'0');
+  return p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function renderChatSmooth(){
+  const body = $('chatBody');
+  const msgs = state.chatMessages || [];
+  const hash = msgs.length + '|' +
+    msgs.map(m => getMsgId(m, 0)).join(',').slice(-120) + '|' +
+    (msgs[msgs.length - 1]?.time || 0);
+  if(hash === state.chatLastRenderHash) return;
+  state.chatLastRenderHash = hash;
+
+  if(msgs.length === 0){
+    body.innerHTML = '';
+    const date = document.createElement('div'); date.className = 'chat-date'; date.textContent = 'Hari ini'; body.appendChild(date);
+    const msg = document.createElement('div'); msg.className = 'msg admin';
+    msg.innerHTML = `Halo${state.user ? ' ' + escapeHtml(state.user) : ''}, ada yang bisa kami bantu?<div class="meta">Admin</div>`;
+    body.appendChild(msg);
+    body.scrollTop = body.scrollHeight;
+    return;
+  }
+  body.innerHTML = '';
+  appendAllMessages(body, msgs);
+  body.scrollTop = body.scrollHeight;
+}
+
+$('chatFab').addEventListener('click', () => {
+  if(!checkLogin()) return;
+  state.chatPanelOpen = true;
+  $('chatPage').classList.add('show'); document.body.style.overflow = 'hidden';
+  state.chatLastRenderHash = '';
+  fetchChatMessages();
+  clearInterval(state.chatPollTimer);
+  state.chatPollTimer = setInterval(fetchChatMessages, 5000);
+});
+$('chatBack').addEventListener('click', () => {
+  state.chatPanelOpen = false;
+  $('chatPage').classList.remove('show');
+  document.body.style.overflow = '';
+  clearInterval(state.chatPollTimer);
+  state.chatPollTimer = null;
+});
+
+$('chatDelete').addEventListener('click', async () => {
+  if(!state.chatMessages.length){ toast('TIDAK ADA CHAT UNTUK DIHAPUS'); return; }
+  const ok = await iosConfirm({
+    title: 'Hapus Chat Lokal?',
+    message: 'Semua riwayat chat di HP ini akan dihapus. Pesan di server admin tetap ada.',
+    cancelText: 'Batal',
+    okText: 'Hapus',
+    icon: 'delete',
+    danger: true,
+  });
+  if(!ok) return;
+  const allIds = new Set(state.chatHiddenIds);
+  state.chatMessagesRaw.forEach((m, i) => { allIds.add(getMsgId(m, i)); });
+  state.chatHiddenIds = Array.from(allIds).slice(-500);
+  saveHiddenIds();
+  state.chatMessages = [];
+  state.chatLastRenderHash = '';
+  $('chatBody').innerHTML = '';
+  renderChatSmooth();
+  updateChatBadge();
+  applyChatLimit();
+  toast('CHAT LOKAL DIHAPUS');
+});
+
+$('chatMsg').addEventListener('input', e => { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 100) + 'px'; });
+$('chatMsg').addEventListener('keydown', e => {
+  if(e.key === 'Enter' && !e.shiftKey){
+    e.preventDefault();
+    if($('chatSend').disabled) return;
+    $('chatSend').click();
+  }
+});
+
+$('chatSend').addEventListener('click', async () => {
+  const message = $('chatMsg').value.trim();
+  if(!message) return;
+  if(!state.user){ toast('MASUK DULU'); return; }
+  if(isChatLimited()){ toast('TUNGGU ADMIN MEMBALAS'); return; }
+
+  const btn = $('chatSend'); btn.disabled = true;
+  const origHtml = btn.innerHTML;
+  btn.innerHTML = `<span class="g-loader sm">${G_LOADER_SVG}</span>`;
+
+  const optimisticId = 'pending_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+  const optimisticMsg = {
+    from: 'user',
+    text: message,
+    time: Date.now(),
+    read: true,
+    _pending: true,
+    _id: optimisticId,
+  };
+  state.pendingMessages.push(optimisticMsg);
+  state.chatMessages.push(optimisticMsg);
+  renderChatSmooth();
+  $('chatMsg').value = '';
+  $('chatMsg').style.height = 'auto';
+
+  try{
+    const res = await fetch(API + '/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: state.user, message }),
+    });
+    const data = await res.json();
+    if(!data.success) throw new Error(data.error || 'Gagal kirim');
+
+    localStorage.setItem(CHAT_LAST_KEY, String(Date.now()));
+    state.pendingMessages = state.pendingMessages.filter(p => p._id !== optimisticId);
+    await fetchChatMessages();
+
+    const found = (state.chatMessagesRaw || []).some(sm =>
+      sm.from === 'user' &&
+      String(sm.text) === message &&
+      Math.abs((sm.time || 0) - optimisticMsg.time) < 60000
+    );
+    if(!found){
+      state.pendingMessages.push(optimisticMsg);
+      fetchChatMessages();
+    }
+  }catch(e){
+    state.pendingMessages = state.pendingMessages.filter(p => p._id !== optimisticId);
+    state.chatMessages = state.chatMessages.filter(m => m._id !== optimisticId);
+    renderChatSmooth();
+    toast('GAGAL KIRIM PESAN');
+  }finally{
+    btn.innerHTML = origHtml;
+    applyChatLimit();
+  }
+});
+
+async function loadBanners(){
+  try{
+    const res = await fetch(API + '/api/banners');
+    const data = await res.json();
+    if(!data.success || !data.data || data.data.length === 0){
+      $('bannerOuter').classList.remove('show');
+      return;
+    }
+    state.banners = data.data;
+    renderBanners();
+    $('bannerOuter').classList.add('show');
+    startBannerRotate();
+  }catch(e){ $('bannerOuter').classList.remove('show'); }
+}
+function renderBanners(){
+  const track = $('bannerTrack');
+  track.innerHTML = state.banners.map(b => {
+    const img = `<img src="${b.image_url}" alt="banner" loading="lazy" draggable="false">`;
+    return `<div class="banner-slide">${b.link ? `<a href="${b.link}" target="_blank" rel="noopener">${img}</a>` : img}</div>`;
+  }).join('');
+  updateBanner();
+  if(window.__applyImgProtection) window.__applyImgProtection();
+}
+function updateBanner(){
+  $('bannerTrack').style.transform = `translateX(-${state.bannerIdx * 100}%)`;
+}
+function startBannerRotate(){
+  if(state._bannerTimer) clearInterval(state._bannerTimer);
+  state._bannerTimer = setInterval(() => {
+    if(state.banners.length <= 1) return;
+    state.bannerIdx = (state.bannerIdx + 1) % state.banners.length;
+    updateBanner();
+  }, 4500);
+}
+
+let searchTimer;
+$('searchInput').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(renderList, 180);
+});
+
+function tick(){
+  const d = new Date(); const p = n => String(n).padStart(2,'0');
+  $('clock').textContent = p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+tick(); setInterval(tick, 1000);

@@ -1,0 +1,135 @@
+{
+  "version": "1.0.0",
+  "format": "fragmentation-manifest",
+  "note": "Loaded by index.html bootstrap; fragment contents preserved; filenames normalized for filesystem compatibility.",
+  "order": {
+    "css": [
+      "frag/css/css-01.enc",
+      "frag/css/css-02.enc",
+      "frag/css/css-03.enc",
+      "frag/css/css-04.enc",
+      "frag/css/css-05.enc",
+      "frag/css/css-06.enc"
+    ],
+    "html": [
+      "frag/html/html-01.enc",
+      "frag/html/html-02.enc",
+      "frag/html/html-03.enc",
+      "frag/html/html-04.enc",
+      "frag/html/html-05.enc",
+      "frag/html/html-06.enc",
+      "frag/html/html-07.enc"
+    ],
+    "js": [
+      "frag/js/js-01.enc",
+      "frag/js/js-02.enc",
+      "frag/js/js-03.enc",
+      "frag/js/js-04.enc",
+      "frag/js/js-05.enc",
+      "frag/js/js-06.enc"
+    ]
+  },
+  "fragments": {
+    "frag/css/css-01.enc": {
+      "type": "css",
+      "order": 1,
+      "depends": []
+    },
+    "frag/css/css-02.enc": {
+      "type": "css",
+      "order": 2,
+      "depends": []
+    },
+    "frag/css/css-03.enc": {
+      "type": "css",
+      "order": 3,
+      "depends": []
+    },
+    "frag/css/css-04.enc": {
+      "type": "css",
+      "order": 4,
+      "depends": []
+    },
+    "frag/css/css-05.enc": {
+      "type": "css",
+      "order": 5,
+      "depends": []
+    },
+    "frag/css/css-06.enc": {
+      "type": "css",
+      "order": 6,
+      "depends": []
+    },
+    "frag/html/html-01.enc": {
+      "type": "html",
+      "order": 1,
+      "depends": []
+    },
+    "frag/html/html-02.enc": {
+      "type": "html",
+      "order": 2,
+      "depends": []
+    },
+    "frag/html/html-03.enc": {
+      "type": "html",
+      "order": 3,
+      "depends": []
+    },
+    "frag/html/html-04.enc": {
+      "type": "html",
+      "order": 4,
+      "depends": []
+    },
+    "frag/html/html-05.enc": {
+      "type": "html",
+      "order": 5,
+      "depends": []
+    },
+    "frag/html/html-06.enc": {
+      "type": "html",
+      "order": 6,
+      "depends": []
+    },
+    "frag/html/html-07.enc": {
+      "type": "html",
+      "order": 7,
+      "depends": []
+    },
+    "frag/js/js-01.enc": {
+      "type": "js",
+      "order": 1,
+      "depends": []
+    },
+    "frag/js/js-02.enc": {
+      "type": "js",
+      "order": 2,
+      "depends": []
+    },
+    "frag/js/js-03.enc": {
+      "type": "js",
+      "order": 3,
+      "depends": []
+    },
+    "frag/js/js-04.enc": {
+      "type": "js",
+      "order": 4,
+      "depends": []
+    },
+    "frag/js/js-05.enc": {
+      "type": "js",
+      "order": 5,
+      "depends": []
+    },
+    "frag/js/js-06.enc": {
+      "type": "js",
+      "order": 6,
+      "depends": []
+    }
+  },
+  "bootstrap": {
+    "method": "fetch-text-concat-script-inject",
+    "eval": false,
+    "newFunction": false,
+    "doubleLoadGuard": "window.__FRAG_LOADED__"
+  }
+}

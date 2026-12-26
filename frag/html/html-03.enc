@@ -1,0 +1,116 @@
+<div class="ov" id="ovLogin">
+  <div class="login-panel">
+    <div class="login-head">
+      <div class="lt">MASUK</div>
+      <div class="ls">TOKO BASURI // VGA TECH</div>
+    </div>
+    <div class="login-body">
+      <p>Masukkan nama kamu. <b style="color:#ff0033">NAMA TIDAK BISA DIGANTI</b> setelah login ¡ª 1 HP = 1 akun.</p>
+      <input id="loginName" placeholder="NAMA KAMU" maxlength="30" autocomplete="off">
+      <button class="big-btn primary" id="btnLogin"><span class="ms">login</span> MASUK</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ovAccount">
+  <div class="info-panel">
+    <div class="info-head">
+      <div class="lt">AKUN KAMU</div>
+      <div class="ls">TOKO BASURI // VGA TECH</div>
+    </div>
+    <div class="info-body">
+      <div class="u-name" id="accUserName">¡ª</div>
+      <div class="u-note">
+        Nama ini <b>terkunci</b> di HP ini. 1 HP = 1 akun.<br>
+        Tidak bisa ganti nama. Hubungi admin kalau mau reset.
+      </div>
+      <button class="big-btn accent" id="accClose"><span class="ms">close</span> TUTUP</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ovCheckout">
+  <div class="co-wrap">
+    <button class="ov-close" id="coClose"><span class="ms">arrow_back</span></button>
+    <div class="co-hero">
+      <div class="ttl">CHECKOUT MIDI</div>
+      <div class="name" id="coName">¡ª</div>
+    </div>
+    <div class="co-body">
+      <div class="co-desc" id="coDesc"></div>
+      <div class="co-feats" id="coFeats"></div>
+      <div class="co-protect">
+        <input type="checkbox" id="coProtect">
+        <label for="coProtect">
+          <b>PROTEKSI GARANSI +Rp1.000</b>
+          Centang untuk perlindungan jika pembayaran gagal atau bermasalah. Dana kembali atau pesanan diproses ulang.
+        </label>
+      </div>
+      <div class="co-total"><span>TOTAL</span><b id="coTotal">Rp0</b></div>
+      <div class="co-actions">
+        <button class="big-btn primary" id="coPay"><span class="ms">payments</span> BAYAR SEKARANG</button>
+        <button class="big-btn accent" id="coCancel"><span class="ms">close</span> BATAL</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ovPay">
+  <div class="panel">
+    <h2><span class="ms" style="vertical-align:-4px">qr_code_2</span> PEMBAYARAN</h2>
+    <div class="qr-info" id="payInfo"></div>
+    <div class="qr-wrap" id="qrWrap"></div>
+    <div class="countdown" id="payCountdown"></div>
+    <div class="status-line" id="payStatus">MENUNGGU PEMBAYARAN</div>
+    <button class="big-btn primary" id="btnDownloadQr" style="margin-top:12px"><span class="ms">download</span> DOWNLOAD QR</button>
+    <button class="big-btn accent" id="btnCheckStatus" style="margin-top:8px"><span class="ms">refresh</span> CEK STATUS</button>
+    <button class="big-btn danger" id="btnCancelOrder" style="margin-top:8px"><span class="ms">cancel</span> BATALKAN PESANAN</button>
+  </div>
+</div>
+
+<div class="ov" id="ovSuccess">
+  <div class="done-wrap">
+    <button class="ov-close" id="doneClose" style="background:var(--yellow)"><span class="ms">close</span></button>
+    <div class="done-hero">
+      <div class="check-circle">
+        <svg viewBox="0 0 80 80">
+          <path d="M20 42 L35 56 L62 26"/>
+        </svg>
+      </div>
+      <div class="done-title">PEMBAYARAN SELESAI</div>
+      <div class="done-sub">TERIMA KASIH // TRANSAKSI BERHASIL</div>
+    </div>
+    <div class="done-body">
+      <div class="receipt" id="doneReceipt"></div>
+      <button class="done-download-btn" id="btnDownload">
+        <span class="ms">download</span>
+        <span>DOWNLOAD MIDI</span>
+      </button>
+      <div class="warning-box">
+        <div class="warning-head">
+          <span class="ms">warning</span>
+          <div class="ttl">PERINGATAN KERAS</div>
+        </div>
+        <ul class="warning-list">
+          <li>Tidak boleh memperjualbelikan MIDI</li>
+          <li>Tidak boleh menjadikan MIDI sebagai barang giveaway</li>
+          <li>Dilarang menyebarkan MIDI</li>
+          <li>Dilarang memanipulasi MIDI</li>
+        </ul>
+        <div class="warning-fine">
+          <div class="warning-fine-inner">
+            MIDI tersebut sudah dirancang ada pelacak. Siapa yang menyebarkan MIDI tersebut akan dikenakan denda
+            <span class="fine-amount">50K</span>
+            <span class="fine-small">// PELANGGARAN AKAN DITINDAK SESUAI HUKUM YANG BERLAKU</span>
+          </div>
+        </div>
+      </div>
+      <div class="done-review">
+        <div class="rv-title">BERI ULASAN</div>
+        <div class="stars" id="starRow"></div>
+        <textarea id="reviewComment" placeholder="Tulis ulasan..."></textarea>
+        <button class="big-btn primary" id="btnSendReview" style="margin-top:10px"><span class="ms">send</span> KIRIM ULASAN</button>
+      </div>
+    </div>
+  </div>
+</div>

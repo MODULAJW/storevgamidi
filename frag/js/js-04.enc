@@ -1,0 +1,147 @@
+const LS = { userName: 'basuri_user_name' };
+const state = {
+  midis: [],
+  user: localStorage.getItem(LS.userName) || '',
+  checkoutMidi: null,
+  protect: false,
+  order: null,
+  payTimer: null,
+  pollTimer: null,
+  rating: 6,
+  banners: [],
+  bannerIdx: 0,
+  chatMessages: [],
+  chatMessagesRaw: [],
+  chatHiddenIds: (() => {
+    try{ return JSON.parse(localStorage.getItem('basuri_chat_hidden_ids') || '[]'); }
+    catch(e){ return []; }
+  })(),
+  chatPollTimer: null,
+  chatLastRenderHash: '',
+  chatPanelOpen: false,
+  pendingMessages: [],
+};
+
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2400);
+}
+function rupiah(n){ return 'Rp' + Number(n).toLocaleString('id-ID'); }
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function saveHiddenIds(){
+  try{ localStorage.setItem('basuri_chat_hidden_ids', JSON.stringify(state.chatHiddenIds.slice(-500))); }catch(e){}
+}
+function getMsgId(m, idx){
+  if(m && m.id) return String(m.id);
+  return String(m.time || 0) + '_' + (m.from || '') + '_' + String(m.text || '').slice(0, 30) + '_' + idx;
+}
+
+function checkLogin(){
+  if(state.user){
+    $('userBtnName').textContent = state.user;
+    $('ovLogin').classList.remove('show');
+    return true;
+  }
+  $('ovLogin').classList.add('show');
+  $('loginName').value = '';
+  return false;
+}
+$('btnLogin').addEventListener('click', () => {
+  const existing = localStorage.getItem(LS.userName);
+  if(existing){
+    state.user = existing;
+    $('userBtnName').textContent = existing;
+    $('ovLogin').classList.remove('show');
+    toast('AKUN TERKUNCI: ' + existing.toUpperCase());
+    return;
+  }
+  const name = $('loginName').value.trim();
+  if(!name){ toast('ISI NAMA DULU'); return; }
+  if(name.length < 2){ toast('NAMA MINIMAL 2 KARAKTER'); return; }
+  if(name.length > 30){ toast('NAMA MAKSIMAL 30 KARAKTER'); return; }
+  state.user = name;
+  localStorage.setItem(LS.userName, name);
+  $('userBtnName').textContent = name;
+  $('ovLogin').classList.remove('show');
+  toast('SELAMAT DATANG, ' + name.toUpperCase());
+  fetchChatMessages();
+  verifyAccountExists();
+});
+$('loginName').addEventListener('keydown', e => { if(e.key === 'Enter') $('btnLogin').click(); });
+$('userBtn').addEventListener('click', () => {
+  if(state.user){
+    $('accUserName').textContent = state.user;
+    $('ovAccount').classList.add('show');
+  } else {
+    $('ovLogin').classList.add('show');
+  }
+});
+$('accClose').addEventListener('click', () => $('ovAccount').classList.remove('show'));
+$('ovAccount').addEventListener('click', e => { if(e.target === $('ovAccount')) $('ovAccount').classList.remove('show'); });
+
+async function verifyAccountExists(){
+  if(!state.user) return;
+  try{
+    let isDeleted = false;
+    try{
+      const res = await fetch(API + '/api/user/check/' + encodeURIComponent(state.user));
+      if(res.ok){
+        const data = await res.json();
+        if(data.success === false || data.exists === false){
+          isDeleted = true;
+        }
+        if(isDeleted){ await forceRelogin(); return; }
+      }
+    }catch(e){}
+
+    try{
+      const res = await fetch(API + '/api/chat/room/' + encodeURIComponent(state.user));
+      if(res.status === 404){ isDeleted = true; }
+      else if(res.ok){
+        const data = await res.json();
+        if(!data.success){
+          const err = String(data.error || '').toLowerCase();
+          if(err.includes('tidak ditemukan') || err.includes('not found') || err.includes('tidak ada')){
+            isDeleted = true;
+          }
+        }
+      }
+      if(isDeleted){ await forceRelogin(); return; }
+    }catch(e){}
+  }catch(e){}
+}
+
+async function forceRelogin(){
+  await iosConfirm({
+    title: 'Akun Dihapus Admin',
+    message: 'Akun "' + state.user + '" sudah dihapus oleh admin. Silakan daftar ulang dengan nama baru.',
+    cancelText: 'Mengerti',
+    okText: 'Daftar Ulang',
+    icon: 'person_remove',
+    danger: false,
+  });
+  localStorage.removeItem(LS.userName);
+  localStorage.removeItem('basuri_chat_hidden_ids');
+  state.user = '';
+  state.chatMessages = [];
+  state.chatMessagesRaw = [];
+  state.chatHiddenIds = [];
+  $('userBtnName').textContent = 'MASUK';
+  $('chatPage').classList.remove('show');
+  document.body.style.overflow = '';
+  clearInterval(state.chatPollTimer);
+  clearTimeout(state._accountCheckTimer);
+  $('loginName').value = '';
+  $('ovLogin').classList.add('show');
+  toast('AKUN TERHAPUS ¡ª SILAKAN DAFTAR ULANG');
+}
+
+function scheduleAccountCheck(){
+  clearTimeout(state._accountCheckTimer);
+  state._accountCheckTimer = setTimeout(async () => {
+    if(state.user){ await verifyAccountExists(); }
+    scheduleAccountCheck();
+  }, 30000);
+}

@@ -1,0 +1,26 @@
+<div id="antiShot">
+  <div class="shield"><span class="ms">block</span></div>
+  <div class="ttl">SS DILARANG</div>
+  <div class="sub">
+    Konten ini dilindungi undang-undang.<br>
+    Screenshot / rekam layar / save gambar TIDAK DIPERBOLEHKAN.
+    <b>PELANGGARAN = DENDA 50K</b>
+  </div>
+  <button class="btn-back" id="antiShotBack">SAYA MENGERTI</button>
+</div>
+
+<div id="iosConfirm" role="dialog" aria-modal="true" aria-labelledby="iosConfirmTitle">
+  <div class="ios-dialog">
+    <div class="ios-dialog-inner">
+      <div class="ios-dialog-ico" id="iosConfirmIco">
+        <span class="ms">delete</span>
+      </div>
+      <div class="ios-dialog-title" id="iosConfirmTitle">Hapus Chat Lokal?</div>
+      <div class="ios-dialog-msg" id="iosConfirmMsg">Semua riwayat chat di HP ini akan dihapus. Pesan di server admin tetap ada.</div>
+    </div>
+    <div class="ios-dialog-actions">
+      <button class="ios-btn cancel" id="iosCancel">Batal</button>
+      <button class="ios-btn danger" id="iosOk">Hapus</button>
+    </div>
+  </div>
+</div>

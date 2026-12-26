@@ -1,0 +1,113 @@
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+img{-webkit-user-drag:none;-webkit-user-select:none;user-select:none;pointer-events:none}
+input,textarea{-webkit-user-select:text;-moz-user-select:text;-ms-user-select:text;user-select:text}
+@media print{html,body{display:none!important}}
+:root{
+  --paper:#f4f0e6;--ink:#0a0a0a;--orange:#ff3b00;--yellow:#ffe600;
+  --cyan:#00e0ff;--pink:#ff5ec4;--green:#00c853;--red:#ff0033;
+  --purple:#7c3aed;--neon-blue:#00e0ff;
+  --border:3px solid #0a0a0a;--border-thick:5px solid #0a0a0a;
+  --shadow:6px 6px 0 #0a0a0a;--shadow-sm:3px 3px 0 #0a0a0a;--shadow-lg:10px 10px 0 #0a0a0a;
+}
+html,body{height:100%}
+body{
+  font-family:'Inter',-apple-system,sans-serif;background:var(--paper);color:var(--ink);
+  min-height:100vh;
+  background-image:radial-gradient(circle,rgba(10,10,10,.08) 1px,transparent 1px);
+  background-size:24px 24px;
+}
+.ms{font-family:'Material Symbols Outlined';font-weight:normal;font-style:normal;font-size:24px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;word-wrap:normal;direction:ltr;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;-moz-osx-font-smoothing:grayscale;pointer-events:none}
+
+#antiShot{position:fixed;inset:0;z-index:2147483647;background:#000;display:none;align-items:center;justify-content:center;flex-direction:column;gap:18px;color:#fff;text-align:center;padding:24px}
+#antiShot.show{display:flex}
+#antiShot .shield{width:120px;height:120px;border:6px solid #ff0033;border-radius:50%;display:grid;place-items:center;color:#ff0033;box-shadow:0 0 40px rgba(255,0,51,.6),inset 0 0 20px rgba(255,0,51,.3);animation:shieldBeat 1.4s ease-in-out infinite}
+@keyframes shieldBeat{0%,100%{transform:scale(1);box-shadow:0 0 40px rgba(255,0,51,.6),inset 0 0 20px rgba(255,0,51,.3)}50%{transform:scale(1.08);box-shadow:0 0 60px rgba(255,0,51,1),inset 0 0 30px rgba(255,0,51,.5)}}
+#antiShot .shield .ms{font-size:64px}
+#antiShot .ttl{font-family:'Archivo Black',sans-serif;font-size:clamp(20px,6vw,32px);letter-spacing:-.5px;text-transform:uppercase;line-height:1.1;color:#ff0033}
+#antiShot .sub{font-family:'Space Mono',monospace;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;opacity:.85;max-width:380px;line-height:1.7}
+#antiShot .sub b{color:#ffe600;display:block;margin-top:8px;font-size:13px}
+#antiShot .btn-back{margin-top:10px;background:#ffe600;color:#0a0a0a;border:3px solid #0a0a0a;font-family:'Archivo Black',sans-serif;font-size:14px;letter-spacing:1px;text-transform:uppercase;padding:14px 28px;cursor:pointer;box-shadow:6px 6px 0 #fff;transition:transform .1s,box-shadow .1s}
+#antiShot .btn-back:hover{background:#fff}
+#antiShot .btn-back:active{transform:translate(4px,4px);box-shadow:0 0 0 #fff}
+
+#iosConfirm{
+  position:fixed;inset:0;z-index:400;
+  display:none;
+  align-items:center;justify-content:center;
+  padding:20px;
+  background:rgba(0,0,0,.45);
+  -webkit-backdrop-filter:blur(10px) saturate(140%);
+  backdrop-filter:blur(10px) saturate(140%);
+  opacity:0;
+  transition:opacity .22s ease;
+}
+#iosConfirm.show{display:flex}
+#iosConfirm.visible{opacity:1}
+.ios-dialog{
+  width:100%;max-width:300px;
+  background:rgba(250,250,252,.92);
+  -webkit-backdrop-filter:blur(30px) saturate(180%);
+  backdrop-filter:blur(30px) saturate(180%);
+  border-radius:16px;
+  overflow:hidden;
+  box-shadow:0 20px 60px rgba(0,0,0,.35), 0 0 0 .5px rgba(0,0,0,.1);
+  transform:scale(1.08);
+  opacity:0;
+  transition:transform .28s cubic-bezier(.2,.9,.3,1.2), opacity .2s ease;
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Inter',sans-serif;
+}
+#iosConfirm.visible .ios-dialog{
+  transform:scale(1);
+  opacity:1;
+}
+.ios-dialog-inner{
+  padding:22px 18px 18px;
+  text-align:center;
+}
+.ios-dialog-ico{
+  width:56px;height:56px;
+  margin:0 auto 12px;
+  border-radius:50%;
+  background:rgba(255,59,48,.12);
+  display:grid;place-items:center;
+  color:#ff3b30;
+  animation:iosIcoPop .4s cubic-bezier(.2,.9,.3,1.4) .1s both;
+}
+@keyframes iosIcoPop{
+  0%{transform:scale(0);opacity:0}
+  100%{transform:scale(1);opacity:1}
+}
+.ios-dialog-ico .ms{font-size:30px}
+.ios-dialog-title{
+  font-size:17px;font-weight:700;
+  color:#0a0a0a;letter-spacing:-.4px;
+  line-height:1.25;margin-bottom:6px;
+}
+.ios-dialog-msg{
+  font-size:13px;font-weight:400;
+  color:#3a3a3c;letter-spacing:-.1px;
+  line-height:1.45;
+  margin-bottom:0;
+}
+.ios-dialog-actions{
+  border-top:.5px solid rgba(60,60,67,.18);
+  display:flex;
+}
+.ios-btn{
+  flex:1;
+  padding:15px 10px;
+  background:transparent;
+  border:none;
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Inter',sans-serif;
+  font-size:17px;letter-spacing:-.2px;
+  cursor:pointer;
+  transition:background .15s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.ios-btn:active{background:rgba(0,0,0,.06)}
+.ios-btn.cancel{
+  color:#007aff;font-weight:400;
+  border-right:.5px solid rgba(60,60,67,.18);
+}
+.ios-btn.danger{color:#ff3b30;font-weight:600}
