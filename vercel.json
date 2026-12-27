@@ -1,16 +1,19 @@
 {
-  "rewrites": [
+  "routes": [
     {
-      "source": "/",
-      "destination": "/bannerfsss.html"
+      "src": "/",
+      "dest": "/bannerfsss.html"
     },
     {
-      "source": "/api/:path*",
-      "destination": "http://node-panelprivsenz.senzhosting.my.id:2007/api/:path*"
+      "src": "/api/(.*)",
+      "dest": "http://node-panelprivsenz.senzhosting.my.id:2007/api/$1"
     },
     {
-      "source": "/img/:path*",
-      "destination": "http://node-panelprivsenz.senzhosting.my.id:2007/:path*"
+      "src": "/img/(.*)",
+      "dest": "http://node-panelprivsenz.senzhosting.my.id:2007/$1"
+    },
+    {
+      "handle": "filesystem"
     }
   ]
 }
