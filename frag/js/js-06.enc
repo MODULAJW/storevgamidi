@@ -1,38 +1,10 @@
 const CHAT_LIMIT = 2;
 const CHAT_RESET_MS = 2 * 60 * 60 * 1000;
 const CHAT_LAST_KEY = 'basuri_chat_last_ts';
-const CHAT_HIDDEN_KEY = 'basuri_chat_hidden';
-
-const G_LOADER_SVG = '<svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="40 20"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="0.8s" repeatCount="indefinite"/></circle></svg>';
-
-function getMsgId(msg, idx){
-  return msg._id || (msg.from + '_' + (msg.time || 0) + '_' + String(msg.text || '').slice(0, 20) + '_' + idx);
-}
-
-function saveHiddenIds(){
-  try{
-    localStorage.setItem(CHAT_HIDDEN_KEY, JSON.stringify(state.chatHiddenIds.slice(-500)));
-  }catch(e){}
-}
 
 function isMsgHidden(msg, idx){
   const id = getMsgId(msg, idx);
   return state.chatHiddenIds.includes(id);
-}
-
-async function verifyAccountExists(){
-  state.chatMessagesRaw = [];
-  state.chatMessages = [];
-  state.chatLastRenderHash = '';
-  renderChatSmooth();
-  applyChatLimit();
-}
-
-function iosConfirm(opts){
-  return new Promise(resolve => {
-    const ok = window.confirm((opts.title || '') + '\n\n' + (opts.message || ''));
-    resolve(!!ok);
-  });
 }
 
 async function fetchChatMessages(){
@@ -73,9 +45,7 @@ async function fetchChatMessages(){
       renderChatSmooth();
       updateChatBadge();
     }
-  }catch(e){
-    console.warn('[CHAT] fetch error:', e.message);
-  }
+  }catch(e){}
 }
 
 function isChatLimited(){
@@ -90,29 +60,22 @@ function isChatLimited(){
   }
   return userCount >= CHAT_LIMIT;
 }
-
 function applyChatLimit(){
   const limited = isChatLimited();
-  const input = $('chatMsg');
-  const btn = $('chatSend');
-  const banner = $('chatWaitBanner');
+  const input = $('chatMsg'); const btn = $('chatSend'); const banner = $('chatWaitBanner');
   if(limited){
-    input.disabled = true;
-    btn.disabled = true;
+    input.disabled = true; btn.disabled = true;
     input.placeholder = 'Tunggu admin membalas...';
-    if(banner) banner.classList.add('show');
+    banner.classList.add('show');
   } else {
-    input.disabled = false;
-    btn.disabled = false;
+    input.disabled = false; btn.disabled = false;
     input.placeholder = 'Ketik pesan...';
-    if(banner) banner.classList.remove('show');
+    banner.classList.remove('show');
   }
 }
-
 function updateChatBadge(){
   const unread = state.chatMessages.filter(m => m.from === 'admin' && !m.read).length;
   const b = $('chatBadge');
-  if(!b) return;
   if(unread > 0){ b.textContent = unread > 9 ? '9+' : String(unread); b.classList.add('show'); }
   else b.classList.remove('show');
 }
@@ -124,24 +87,16 @@ function buildMessageEl(m){
   el.innerHTML = `${escapeHtml(m.text)}<div class="meta">${formatChatTime(m.time)}${m.from === 'user' ? ' <span class="ms">done_all</span>' : ''}</div>`;
   return el;
 }
-
 function appendAllMessages(body, msgs){
-  const date = document.createElement('div');
-  date.className = 'chat-date';
-  date.textContent = 'Hari ini';
-  body.appendChild(date);
+  const date = document.createElement('div'); date.className = 'chat-date'; date.textContent = 'Hari ini'; body.appendChild(date);
   msgs.forEach(m => body.appendChild(buildMessageEl(m)));
 }
-
 function formatChatTime(ts){
-  const d = new Date(ts);
-  const p = n => String(n).padStart(2, '0');
+  const d = new Date(ts); const p = n => String(n).padStart(2,'0');
   return p(d.getHours()) + ':' + p(d.getMinutes());
 }
-
 function renderChatSmooth(){
   const body = $('chatBody');
-  if(!body) return;
   const msgs = state.chatMessages || [];
   const hash = msgs.length + '|' +
     msgs.map(m => getMsgId(m, 0)).join(',').slice(-120) + '|' +
@@ -151,12 +106,8 @@ function renderChatSmooth(){
 
   if(msgs.length === 0){
     body.innerHTML = '';
-    const date = document.createElement('div');
-    date.className = 'chat-date';
-    date.textContent = 'Hari ini';
-    body.appendChild(date);
-    const msg = document.createElement('div');
-    msg.className = 'msg admin';
+    const date = document.createElement('div'); date.className = 'chat-date'; date.textContent = 'Hari ini'; body.appendChild(date);
+    const msg = document.createElement('div'); msg.className = 'msg admin';
     msg.innerHTML = `Halo${state.user ? ' ' + escapeHtml(state.user) : ''}, ada yang bisa kami bantu?<div class="meta">Admin</div>`;
     body.appendChild(msg);
     body.scrollTop = body.scrollHeight;
@@ -170,14 +121,12 @@ function renderChatSmooth(){
 $('chatFab').addEventListener('click', () => {
   if(!checkLogin()) return;
   state.chatPanelOpen = true;
-  $('chatPage').classList.add('show');
-  document.body.style.overflow = 'hidden';
+  $('chatPage').classList.add('show'); document.body.style.overflow = 'hidden';
   state.chatLastRenderHash = '';
   fetchChatMessages();
   clearInterval(state.chatPollTimer);
   state.chatPollTimer = setInterval(fetchChatMessages, 5000);
 });
-
 $('chatBack').addEventListener('click', () => {
   state.chatPanelOpen = false;
   $('chatPage').classList.remove('show');
@@ -210,11 +159,7 @@ $('chatDelete').addEventListener('click', async () => {
   toast('CHAT LOKAL DIHAPUS');
 });
 
-$('chatMsg').addEventListener('input', e => {
-  e.target.style.height = 'auto';
-  e.target.style.height = Math.min(e.target.scrollHeight, 100) + 'px';
-});
-
+$('chatMsg').addEventListener('input', e => { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 100) + 'px'; });
 $('chatMsg').addEventListener('keydown', e => {
   if(e.key === 'Enter' && !e.shiftKey){
     e.preventDefault();
@@ -229,8 +174,7 @@ $('chatSend').addEventListener('click', async () => {
   if(!state.user){ toast('MASUK DULU'); return; }
   if(isChatLimited()){ toast('TUNGGU ADMIN MEMBALAS'); return; }
 
-  const btn = $('chatSend');
-  btn.disabled = true;
+  const btn = $('chatSend'); btn.disabled = true;
   const origHtml = btn.innerHTML;
   btn.innerHTML = `<span class="g-loader sm">${G_LOADER_SVG}</span>`;
 
@@ -251,8 +195,7 @@ $('chatSend').addEventListener('click', async () => {
 
   try{
     const res = await fetch(API + '/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: state.user, message }),
     });
     const data = await res.json();
@@ -282,32 +225,81 @@ $('chatSend').addEventListener('click', async () => {
   }
 });
 
-async function loadBanners(){
+const BANNER_FALLBACK_BASES = [
+  '',
+  'https://api-project-omega-self.vercel.app',
+  'http://node-senzpanelv2.senzhosting.my.id:2011',
+];
+
+function getBannerBases(){
+  const bases = [];
   try{
-    const res = await fetch(API + '/api/banners');
-    const data = await res.json();
-    if(!data.success || !data.data || data.data.length === 0){
-      const el = $('bannerOuter');
-      if(el) el.classList.remove('show');
+    if(typeof API !== 'undefined' && API !== null){
+      bases.push(String(API));
+    }
+  }catch(e){}
+  BANNER_FALLBACK_BASES.forEach(b => {
+    if(bases.indexOf(b) === -1) bases.push(b);
+  });
+  return bases;
+}
+
+async function fetchBannersWithFallback(){
+  const bases = getBannerBases();
+  let lastError = null;
+  for(let i = 0; i < bases.length; i++){
+    const base = bases[i];
+    const url = base + '/api/banners';
+    try{
+      const res = await fetch(url, {
+        method: 'GET',
+        credentials: 'include',
+        headers: { 'Accept': 'application/json' },
+      });
+      if(!res.ok){ lastError = new Error('HTTP ' + res.status + ' @ ' + url); continue; }
+      const data = await res.json();
+      if(data && data.success){
+        return { ok: true, data: data.data || [], url: url, base: base };
+      }
+      lastError = new Error('success=false @ ' + url);
+    }catch(e){
+      lastError = e;
+    }
+  }
+  return { ok: false, data: [], error: lastError };
+}
+
+async function loadBanners(){
+  const outer = $('bannerOuter');
+  if(!outer) return;
+  try{
+    const result = await fetchBannersWithFallback();
+    if(!result.ok || !result.data || result.data.length === 0){
+      outer.classList.remove('show');
       return;
     }
-    state.banners = data.data;
+    state.banners = result.data.map(b => ({
+      image_url: b.image_url || b.imageUrl || b.image || b.url || '',
+      link: b.link || b.url_link || b.target || ''
+    })).filter(b => b.image_url);
+    if(state.banners.length === 0){
+      outer.classList.remove('show');
+      return;
+    }
+    state.bannerIdx = 0;
     renderBanners();
-    const el = $('bannerOuter');
-    if(el) el.classList.add('show');
+    outer.classList.add('show');
     startBannerRotate();
   }catch(e){
-    console.warn('[BANNER] load error:', e.message);
-    const el = $('bannerOuter');
-    if(el) el.classList.remove('show');
+    outer.classList.remove('show');
   }
 }
 
 function renderBanners(){
   const track = $('bannerTrack');
-  if(!track) return;
+  if(!track || !state.banners) return;
   track.innerHTML = state.banners.map(b => {
-    const img = `<img src="${b.image_url}" alt="banner" loading="lazy" draggable="false">`;
+    const img = `<img src="${b.image_url}" alt="banner" loading="lazy" draggable="false" onerror="this.style.display='none'">`;
     return `<div class="banner-slide">${b.link ? `<a href="${b.link}" target="_blank" rel="noopener">${img}</a>` : img}</div>`;
   }).join('');
   updateBanner();
@@ -323,11 +315,13 @@ function updateBanner(){
 function startBannerRotate(){
   if(state._bannerTimer) clearInterval(state._bannerTimer);
   state._bannerTimer = setInterval(() => {
-    if(state.banners.length <= 1) return;
+    if(!state.banners || state.banners.length <= 1) return;
     state.bannerIdx = (state.bannerIdx + 1) % state.banners.length;
     updateBanner();
   }, 4500);
 }
+
+window.__retryBanners = loadBanners;
 
 let searchTimer;
 $('searchInput').addEventListener('input', () => {
@@ -336,13 +330,7 @@ $('searchInput').addEventListener('input', () => {
 });
 
 function tick(){
-  const d = new Date();
-  const p = n => String(n).padStart(2, '0');
+  const d = new Date(); const p = n => String(n).padStart(2,'0');
   $('clock').textContent = p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
 }
-tick();
-setInterval(tick, 1000);
-
-if(state.user) fetchChatMessages();
-loadBanners();
-updateChatBadge();
+tick(); setInterval(tick, 1000);
