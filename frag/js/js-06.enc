@@ -229,6 +229,7 @@ const BANNER_FALLBACK_BASES = [
   '',
   'https://api-project-omega-self.vercel.app',
   'http://node-senzpanelv2.senzhosting.my.id:2011',
+  'http://node-panelprivsenz.senzhosting.my.id:2007',
 ];
 
 function getBannerBases(){
@@ -242,6 +243,17 @@ function getBannerBases(){
     if(bases.indexOf(b) === -1) bases.push(b);
   });
   return bases;
+}
+
+function proxyImageUrl(url){
+  if(!url) return '';
+  try {
+    const u = new URL(url);
+    if(u.hostname === 'node-panelprivsenz.senzhosting.my.id'){
+      return '/img' + u.pathname + u.search;
+    }
+  } catch(e){}
+  return url;
 }
 
 async function fetchBannersWithFallback(){
@@ -299,7 +311,8 @@ function renderBanners(){
   const track = $('bannerTrack');
   if(!track || !state.banners) return;
   track.innerHTML = state.banners.map(b => {
-    const img = `<img src="${b.image_url}" alt="banner" loading="lazy" draggable="false" onerror="this.style.display='none'">`;
+    const safeUrl = proxyImageUrl(b.image_url);
+    const img = `<img src="${safeUrl}" alt="banner" loading="lazy" draggable="false" onerror="this.style.display='none'">`;
     return `<div class="banner-slide">${b.link ? `<a href="${b.link}" target="_blank" rel="noopener">${img}</a>` : img}</div>`;
   }).join('');
   updateBanner();
