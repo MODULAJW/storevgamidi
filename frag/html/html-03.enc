@@ -5,7 +5,7 @@
       <div class="ls">TOKO BASURI // VGA TECH</div>
     </div>
     <div class="login-body">
-      <p>Masukkan nama kamu. <b style="color:#ff0033">NAMA TIDAK BISA DIGANTI</b> setelah login ¡ª 1 HP = 1 akun.</p>
+      <p>Masukkan nama kamu. <b style="color:#ff0033">NAMA TIDAK BISA DIGANTI</b> setelah login Â¡Âª 1 HP = 1 akun.</p>
       <input id="loginName" placeholder="NAMA KAMU" maxlength="30" autocomplete="off">
       <button class="big-btn primary" id="btnLogin"><span class="ms">login</span> MASUK</button>
     </div>
@@ -19,7 +19,7 @@
       <div class="ls">TOKO BASURI // VGA TECH</div>
     </div>
     <div class="info-body">
-      <div class="u-name" id="accUserName">¡ª</div>
+      <div class="u-name" id="accUserName">Â¡Âª</div>
       <div class="u-note">
         Nama ini <b>terkunci</b> di HP ini. 1 HP = 1 akun.<br>
         Tidak bisa ganti nama. Hubungi admin kalau mau reset.
@@ -34,7 +34,7 @@
     <button class="ov-close" id="coClose"><span class="ms">arrow_back</span></button>
     <div class="co-hero">
       <div class="ttl">CHECKOUT MIDI</div>
-      <div class="name" id="coName">¡ª</div>
+      <div class="name" id="coName">Â¡Âª</div>
     </div>
     <div class="co-body">
       <div class="co-desc" id="coDesc"></div>
@@ -43,7 +43,7 @@
         <input type="checkbox" id="coProtect">
         <label for="coProtect">
           <b>PROTEKSI GARANSI +Rp1.000</b>
-          Centang untuk perlindungan jika pembayaran gagal atau bermasalah. Dana kembali atau pesanan diproses ulang.
+          Centang untuk perlindungan jika pembayaran gagal atau bermasalah. pesanan diproses ulang.
         </label>
       </div>
       <div class="co-total"><span>TOTAL</span><b id="coTotal">Rp0</b></div>
