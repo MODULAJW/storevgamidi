@@ -1,4 +1,4 @@
-const API = 'http://node-panelprivsenz.senzhosting.my.id:2007';
+const API = '';
 const $ = id => document.getElementById(id);
 
 const CF_SECURITY_BASE = 'https://api-project-omega-self.vercel.app/api/security';
