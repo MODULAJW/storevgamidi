@@ -6,7 +6,7 @@
     },
     {
       "src": "/api/(.*)",
-      "dest": "http://node-senzpanel1.senzhosting.my.id:2027"
+      "dest": "http://node-senzpanel1.senzhosting.my.id:2027/api/$1"
     },
     {
       "src": "/img/(.*)",
