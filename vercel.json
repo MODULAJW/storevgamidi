@@ -6,11 +6,11 @@
     },
     {
       "src": "/api/(.*)",
-      "dest": "http://node-senzpanel1.senzhosting.my.id:2027/api/$1"
+      "dest": "http://senzpanelv1node.senzhosting.my.id:2014/api/$1"
     },
     {
       "src": "/img/(.*)",
-      "dest": "http://node-senzpanel1.senzhosting.my.id:2027/$1"
+      "dest": "http://senzpanelv1node.senzhosting.my.id:2014/$1"
     },
     {
       "handle": "filesystem"
